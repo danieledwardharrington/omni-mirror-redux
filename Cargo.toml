@@ -15,20 +15,12 @@ license = "MIT OR Apache-2.0"
 authors = ["Daniel Harrington"]
 
 [workspace.dependencies]
-tokio = { version = "1", features = ["full"] }
-bytes = "1"
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 serde = { version = "1", features = ["derive"] }
-toml = "1"
-directories = "6"
 iced = { version = "0.14", features = ["wgpu", "tokio"] }
 ffmpeg-next = { version = "9.1", default-features = false, features = ["codec", "format", "software-resampling", "software-scaling"] }
-cpal = "0.15"
-ringbuf = "0.4"
-arboard = "3"
-mdns-sd = "0.11"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

@@ -35,6 +35,7 @@ pub struct MaterialPalette {
     pub secondary_container: Color,
     pub outline_variant: Color,
     pub success: Color,
+    pub warning: Color,
     pub error: Color,
 }
 
@@ -60,6 +61,7 @@ impl MaterialPalette {
             secondary_container: iced::color!(0x39, 0x44, 0x57),
             outline_variant: iced::color!(0x3e, 0x42, 0x4c),
             success: iced::color!(0x81, 0xc9, 0x95),
+            warning: iced::color!(0xfb, 0xbc, 0x04),
             error: iced::color!(0xf2, 0xb8, 0xb5),
         }
     }
@@ -77,6 +79,7 @@ impl MaterialPalette {
             secondary_container: iced::color!(0xd3, 0xe3, 0xfd),
             outline_variant: iced::color!(0xc4, 0xc7, 0xc5),
             success: iced::color!(0x14, 0x6c, 0x2e),
+            warning: iced::color!(0xb0, 0x60, 0x00),
             error: iced::color!(0xb3, 0x26, 0x1e),
         }
     }
@@ -94,6 +97,7 @@ impl MaterialPalette {
                 text: self.on_surface,
                 primary: self.primary,
                 success: self.success,
+                warning: self.warning,
                 danger: self.error,
             },
         )

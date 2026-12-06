@@ -13,8 +13,5 @@ default = []
 ffmpeg = ["dep:ffmpeg-next"]
 
 [dependencies]
-cpal.workspace = true
 ffmpeg-next = { workspace = true, optional = true }
-ringbuf.workspace = true
 thiserror.workspace = true
-tracing.workspace = true

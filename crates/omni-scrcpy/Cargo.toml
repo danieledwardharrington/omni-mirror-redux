@@ -9,8 +9,5 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
-bytes.workspace = true
 omni-adb = { path = "../omni-adb" }
 thiserror.workspace = true
-tokio.workspace = true
-tracing.workspace = true

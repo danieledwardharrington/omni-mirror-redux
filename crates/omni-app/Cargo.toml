@@ -10,7 +10,6 @@ workspace = true
 
 [dependencies]
 iced.workspace = true
-omni-adb = { path = "../omni-adb" }
 omni-media = { path = "../omni-media" }
 omni-scrcpy = { path = "../omni-scrcpy" }
 omni-ui = { path = "../omni-ui" }
