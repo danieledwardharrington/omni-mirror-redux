@@ -1,0 +1,55 @@
+{
+  "name": "omni-mirror",
+  "productName": "Omni Mirror",
+  "version": "1.0.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.daniel.omnimirror",
+    "productName": "Omni Mirror",
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg"
+      ]
+    },
+    "dmg": {
+      "title": "Omni Mirror ${version}",
+      "icon": "build/icon.png",
+      "contents": [
+        {
+          "x": 130,
+          "y": 220
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ]
+  },
+  "dependencies": {
+    "jmuxer": "^2.1.4"
+  },
+  "devDependencies": {
+    "electron": "^45.3.0",
+    "electron-builder": "^25.1.8"
+  },
+  "author": "Daniel Harrington"
+}

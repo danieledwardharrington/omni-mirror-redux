@@ -1,0 +1,21 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# vcpkg / native build artifacts
+/vcpkg_installed/
+/.vcpkg/
+
+# Legacy Electron artifacts
+node_modules/
+dist/
+
+# Bundled platform-tools populated during dev/CI packaging
+assets/platform-tools/*/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/

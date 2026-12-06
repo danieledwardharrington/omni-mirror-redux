@@ -1,0 +1,16 @@
+[package]
+name = "omni-scrcpy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bytes.workspace = true
+omni-adb = { path = "../omni-adb" }
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true

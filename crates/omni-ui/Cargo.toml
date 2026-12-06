@@ -1,0 +1,13 @@
+[package]
+name = "omni-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+iced.workspace = true
+serde.workspace = true

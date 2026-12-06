@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Omni Mirror</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+            overflow: hidden;
+        }
+        .top-bar {
+            height: 42px;
+            flex-shrink: 0;
+            background-color: #020617;
+            border-bottom: 1px solid #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px 0 80px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #94a3b8;
+            -webkit-app-region: drag;
+        }
+        .top-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            -webkit-app-region: no-drag;
+        }
+        .quality-select {
+            background: #1e293b;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 500;
+            outline: none;
+            cursor: pointer;
+            display: none;
+        }
+        .quality-select:hover {
+            border-color: #3b82f6;
+        }
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+            width: 100%;
+        }
+        .card {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            padding: 32px;
+            border-radius: 16px;
+            max-width: 460px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.5);
+        }
+        .icon { font-size: 48px; color: #3b82f6; margin-bottom: 16px; }
+        h2 { font-size: 20px; font-weight: bold; margin-bottom: 8px; margin-top: 0; }
+        p { font-size: 13px; color: #94a3b8; margin-bottom: 24px; }
+        button.primary-btn {
+            width: 100%;
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button.primary-btn:hover { background-color: #1d4ed8; }
+
+        .device-list {
+            margin-bottom: 16px;
+            max-height: 190px;
+            overflow-y: auto;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .device-item {
+            background: #0f172a;
+            border: 1px solid #334155;
+            padding: 10px 14px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: border 0.2s;
+            gap: 10px;
+        }
+        .device-item:hover { border-color: #3b82f6; }
+        .device-info {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+        }
+        .device-name-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .device-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #f8fafc;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .conn-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 1px 6px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .conn-badge.usb {
+            background: rgba(148, 163, 184, 0.15);
+            color: #cbd5e1;
+            border: 1px solid #334155;
+        }
+        .conn-badge.wifi {
+            background: rgba(34, 197, 94, 0.15);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.4);
+        }
+        .device-serial {
+            font-size: 11px;
+            color: #64748b;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .device-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .mini-action-btn {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #93c5fd;
+            padding: 5px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .mini-action-btn:hover {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #ffffff;
+        }
+
+        .wireless-connect-box {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #334155;
+            display: flex;
+            gap: 8px;
+        }
+        .wireless-input {
+            flex: 1;
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: #f8fafc;
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            outline: none;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .wireless-input:focus {
+            border-color: #3b82f6;
+        }
+        .wireless-connect-btn {
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            padding: 9px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .wireless-connect-btn:hover {
+            background: #334155;
+            color: #ffffff;
+        }
+
+        /* Mirroring Workspace */
+        #mirror-view {
+            display: none;
+            width: 100%;
+            height: calc(100vh - 42px);
+            flex-direction: row;
+            overflow: hidden;
+        }
+        .sidebar {
+            width: 68px;
+            flex-shrink: 0;
+            background-color: #020617;
+            border-right: 1px solid #1e293b;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px 0;
+            gap: 6px;
+            z-index: 40;
+            overflow: visible;
+        }
+
+        .sidebar-divider {
+            width: 30px;
+            height: 1px;
+            background-color: #1e293b;
+            margin: 1px 0;
+            flex-shrink: 0;
+        }
+
+        .tool-btn {
+            position: relative;
+            width: 35px;
+            height: 35px;
+            flex-shrink: 0;
+            border-radius: 9px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            padding: 0;
+        }
+        .tool-btn svg {
+            width: 16px;
+            height: 16px;
+            display: block;
+        }
+        .tool-btn:hover {
+            background: #3b82f6;
+            border-color: #3b82f6;
+            color: #ffffff;
+        }
+        .tool-btn.active-toggle {
+            background: rgba(59, 130, 246, 0.2);
+            border-color: #3b82f6;
+            color: #60a5fa;
+        }
+        .tool-btn.wireless-active {
+            background: rgba(34, 197, 94, 0.18);
+            border-color: #22c55e;
+            color: #4ade80;
+        }
+        .tool-btn.recording {
+            background: #ef4444;
+            border-color: #ef4444;
+            color: #ffffff;
+            animation: pulse 1.5s infinite;
+        }
+        .tool-btn.recording .rec-led {
+            fill: #ffffff;
+        }
+        .tool-btn.disconnect-btn {
+            margin-top: auto;
+            color: #f87171;
+        }
+        .tool-btn.disconnect-btn:hover {
+            background: #ef4444;
+            border-color: #ef4444;
+            color: #ffffff;
+        }
+
+        .tool-btn::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            left: 50px;
+            background: #020617;
+            color: #f8fafc;
+            padding: 5px 10px;
+            font-size: 11px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s ease;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.5);
+            z-index: 200;
+        }
+        .tool-btn:hover::after { opacity: 1; }
+
+        @keyframes pulse {
+            0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; }
+        }
+
+        .canvas-area {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #090d16;
+            position: relative;
+            padding: 24px;
+        }
+
+        .phone-frame {
+            position: relative;
+            width: 310px;
+            height: 670px;
+            flex-shrink: 0;
+            border-radius: 18px;
+            border: 2px solid #1e293b;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.7);
+            background: #000;
+            overflow: hidden;
+            cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .phone-frame.drag-active {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.25), 0 25px 50px -12px rgb(0 0 0 / 0.7);
+        }
+
+        canvas#phoneCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            pointer-events: none;
+        }
+
+        .stream-hint {
+            position: absolute;
+            inset: 0;
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 13px;
+            line-height: 1.5;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .drop-overlay {
+            position: absolute;
+            inset: 12px;
+            border-radius: 12px;
+            border: 2px dashed #3b82f6;
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(4px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            pointer-events: none;
+            z-index: 30;
+        }
+
+        .drop-overlay.visible {
+            display: flex;
+        }
+
+        .drop-overlay-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+        }
+
+        .drop-overlay-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 6px;
+        }
+
+        .drop-overlay-sub {
+            font-size: 12px;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        .touch-ripple {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(59, 130, 246, 0.45);
+            border: 1.5px solid rgba(147, 197, 253, 0.85);
+            transform: translate(-50%, -50%) scale(0.4);
+            pointer-events: none;
+            z-index: 20;
+            animation: ripple-out 0.35s ease-out forwards;
+        }
+
+        .pinch-dot {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: rgba(96, 165, 250, 0.35);
+            border: 2px solid #60a5fa;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 25;
+            display: none;
+        }
+
+        @keyframes ripple-out {
+            to {
+                transform: translate(-50%, -50%) scale(1.4);
+                opacity: 0;
+            }
+        }
+
+        .status-toast {
+            position: fixed;
+            bottom: 24px;
+            left: calc(50% + 34px);
+            transform: translateX(-50%);
+            background: #1e293b;
+            border: 1px solid #3b82f6;
+            color: #f8fafc;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 12px 24px -4px rgb(0 0 0 / 0.75);
+            display: none;
+            z-index: 9999;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <span>Omni Mirror</span>
+        <div class="top-bar-right">
+            <span id="connected-device-label" style="color: #3b82f6; font-weight: 500;"></span>
+            <select id="quality-select" class="quality-select" onchange="changeQuality(this.value)">
+                <option value="high">1080p • 16 Mbps</option>
+                <option value="medium" selected>720p • 8 Mbps</option>
+                <option value="low">480p • 4 Mbps</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Home Dashboard -->
+    <div id="home-view" class="main-container">
+        <div class="card">
+            <div class="icon">📱</div>
+            <h2>Ready to Mirror</h2>
+            <p>Connect your Android device via USB or Wi-Fi with Debugging enabled.</p>
+            <div id="devices-container" class="device-list" style="display:none;"></div>
+            <button class="primary-btn" onclick="scanDevices()">Scan ADB Devices</button>
+
+            <div class="wireless-connect-box">
+                <input id="wireless-ip-input" class="wireless-input" type="text" placeholder="Wireless IP (e.g. 192.168.1.42:5555)" />
+                <button class="wireless-connect-btn" onclick="connectViaIpInput()">Connect Wi-Fi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Mirroring Workspace -->
+    <div id="mirror-view">
+        <div class="sidebar">
+            <button class="tool-btn" data-tooltip="Take Screenshot" onclick="captureScreenshot()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                </svg>
+            </button>
+
+            <button id="rec-btn" class="tool-btn" data-tooltip="Screen Record" onclick="toggleScreenRecord()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="6" width="14" height="12" rx="2.5" ry="2.5"/>
+                    <polygon points="22 8 16 12 22 16 22 8" fill="currentColor"/>
+                    <circle class="rec-led" cx="6.5" cy="10.5" r="2" fill="#ef4444" stroke="none"/>
+                </svg>
+            </button>
+
+            <button id="audio-btn" class="tool-btn" data-tooltip="Enable Device Audio" onclick="toggleAudio()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                </svg>
+            </button>
+
+            <button class="tool-btn" data-tooltip="Paste Mac Clipboard (Cmd+V)" onclick="pasteFromMacClipboard()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                    <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+                </svg>
+            </button>
+
+            <button id="wifi-btn" class="tool-btn" data-tooltip="Switch to Wireless Mode (Wi-Fi)" onclick="switchCurrentToWireless()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+                    <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+                    <line x1="12" y1="20" x2="12.01" y2="20"/>
+                </svg>
+            </button>
+
+            <div class="sidebar-divider"></div>
+
+            <button class="tool-btn" data-tooltip="Back (Cmd+B)" onclick="sendKey(4)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+                    <polygon points="17 5 6 12 17 19 17 5"/>
+                </svg>
+            </button>
+
+            <button class="tool-btn" data-tooltip="Home (Cmd+H)" onclick="sendKey(3)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="12" cy="12" r="7.5"/>
+                </svg>
+            </button>
+
+            <button class="tool-btn" data-tooltip="Recent Apps (Cmd+R)" onclick="sendKey(187)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+                    <rect x="5.5" y="5.5" width="13" height="13" rx="2.5" ry="2.5"/>
+                </svg>
+            </button>
+
+            <div class="sidebar-divider"></div>
+
+            <button id="notif-btn" class="tool-btn" data-tooltip="Toggle Notification Shade" onclick="toggleNotifications()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+            </button>
+
+            <button class="tool-btn" data-tooltip="Rotate Screen" onclick="toggleRotation()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                    <polyline points="21 3 21 9 15 9"/>
+                </svg>
+            </button>
+
+            <button id="screen-off-btn" class="tool-btn" data-tooltip="Turn Phone Screen Off (OLED Save)" onclick="toggleScreenPower()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+            </button>
+
+            <button class="tool-btn" data-tooltip="Volume Up" onclick="sendKey(24)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <line x1="16" y1="12" x2="22" y2="12"/>
+                    <line x1="19" y1="9" x2="19" y2="15"/>
+                </svg>
+            </button>
+
+            <button class="tool-btn" data-tooltip="Volume Down" onclick="sendKey(25)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <line x1="16" y1="12" x2="22" y2="12"/>
+                </svg>
+            </button>
+
+            <button class="tool-btn" data-tooltip="Power (Lock / Wake)" onclick="sendKey(26)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+                    <line x1="12" y1="2" x2="12" y2="12"/>
+                </svg>
+            </button>
+
+            <button class="tool-btn disconnect-btn" data-tooltip="Disconnect Device" onclick="disconnectDevice()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="canvas-area" id="dropZoneArea">
+            <div class="phone-frame" id="phoneFrame">
+                <div id="stream-hint" class="stream-hint">
+                    <span style="font-size: 28px; margin-bottom: 10px;">⚡</span>
+                    <span>Connecting to scrcpy-server 5.0.1...</span>
+                </div>
+                <div id="drop-overlay" class="drop-overlay">
+                    <div class="drop-overlay-icon">📦</div>
+                    <div class="drop-overlay-title">Drop to Send to Phone</div>
+                    <div class="drop-overlay-sub">.APK files will install automatically.<br>All other files will be saved to Downloads.</div>
+                </div>
+                <div id="pinch-dot-1" class="pinch-dot"></div>
+                <div id="pinch-dot-2" class="pinch-dot"></div>
+                <canvas id="phoneCanvas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="status-toast">Action completed successfully</div>
+
+    <script>
+        const { ipcRenderer, webUtils, clipboard } = require('electron');
+
+        let selectedDeviceId = null;
+        let selectedDeviceName = null;
+        let isRecording = false;
+        let recordingFilePath = null;
+        let toastTimer = null;
+        let connectionWatchdogTimer = null;
+        let hasRenderedFirstFrame = false;
+
+        // WebCodecs hardware-accelerated H.264 decoder state
+        let videoDecoder = null;
+        let waitingForKeyFrame = true;
+        let frameTimestampCounter = 0;
+        let currentAvcCodec = 'avc1.42002a';
+
+        // Web Audio ring buffer + gain/limiter state (disabled by default)
+        let audioEnabled = false;
+        let audioCtx = null;
+        let scriptNode = null;
+        let gainNode = null;
+
+        const RING_CAPACITY = 48000 * 2;
+        let ringLeft = new Float32Array(RING_CAPACITY);
+        let ringRight = new Float32Array(RING_CAPACITY);
+        let ringReadIdx = 0;
+        let ringWriteIdx = 0;
+        let ringCount = 0;
+
+        let deviceScreen = { width: 1080, height: 2400 };
+        let currentAspectDimensions = { width: 1080, height: 2400 };
+        let isPointerDown = false;
+        let isPinchGesture = false;
+        let dragCounter = 0;
+
+        let textBuffer = '';
+        let textBufferTimeout = null;
+
+        const canvasEl = document.getElementById('phoneCanvas');
+        const canvasCtx = canvasEl.getContext('2d', { alpha: false, desynchronized: true });
+        const hintEl = document.getElementById('stream-hint');
+        const dropZoneAreaEl = document.getElementById('dropZoneArea');
+        const frameEl = document.getElementById('phoneFrame');
+        const dropOverlayEl = document.getElementById('drop-overlay');
+        const notifBtnEl = document.getElementById('notif-btn');
+        const wifiBtnEl = document.getElementById('wifi-btn');
+        const audioBtnEl = document.getElementById('audio-btn');
+        const screenOffBtnEl = document.getElementById('screen-off-btn');
+        const wirelessInputEl = document.getElementById('wireless-ip-input');
+        const qualitySelectEl = document.getElementById('quality-select');
+        const pinchDot1 = document.getElementById('pinch-dot-1');
+        const pinchDot2 = document.getElementById('pinch-dot-2');
+
+        const savedIp = localStorage.getItem('omnimirror_last_wifi_ip');
+        if (savedIp) {
+            wirelessInputEl.value = savedIp;
+        }
+
+        function showStreamErrorState(message) {
+            clearConnectionWatchdog();
+            hintEl.style.display = 'flex';
+            hintEl.innerHTML = `<span style="font-size: 26px; margin-bottom: 10px;">⚠️</span><span style="color:#f87171;">${message}</span>`;
+            showToast(`❌ ${message}`, 6000);
+        }
+
+        function startConnectionWatchdog() {
+            clearConnectionWatchdog();
+            hasRenderedFirstFrame = false;
+            connectionWatchdogTimer = setTimeout(() => {
+                if (!hasRenderedFirstFrame && selectedDeviceId) {
+                    showStreamErrorState('Timed out waiting for video stream. Unlock your phone or check USB/Wi-Fi debugging.');
+                }
+            }, 8000);
+        }
+
+        function clearConnectionWatchdog() {
+            if (connectionWatchdogTimer) {
+                clearTimeout(connectionWatchdogTimer);
+                connectionWatchdogTimer = null;
+            }
+        }
+
+        function applyPhoneFrameDimensions(width, height) {
+            if (!width || !height || width <= 0 || height <= 0) return;
+            currentAspectDimensions = { width, height };
+
+            const areaRect = dropZoneAreaEl.getBoundingClientRect();
+            const availW = Math.max(200, (areaRect.width || (window.innerWidth - 68)) - 48);
+            const availH = Math.max(300, (areaRect.height || (window.innerHeight - 42)) - 48);
+
+            const ratio = width / height;
+            let targetH = availH;
+            let targetW = targetH * ratio;
+
+            if (targetW > availW) {
+                targetW = availW;
+                targetH = targetW / ratio;
+            }
+
+            frameEl.style.width = `${Math.round(targetW)}px`;
+            frameEl.style.height = `${Math.round(targetH)}px`;
+        }
+
+        window.addEventListener('resize', () => {
+            if (selectedDeviceId) {
+                applyPhoneFrameDimensions(currentAspectDimensions.width, currentAspectDimensions.height);
+            }
+        });
+
+        function extractAvcCodecFromAnnexB(bytes) {
+            for (let i = 0; i < bytes.length - 7; i++) {
+                let spsStart = -1;
+                if (bytes[i] === 0 && bytes[i + 1] === 0 && bytes[i + 2] === 0 && bytes[i + 3] === 1) {
+                    spsStart = i + 4;
+                } else if (bytes[i] === 0 && bytes[i + 1] === 0 && bytes[i + 2] === 1) {
+                    spsStart = i + 3;
+                }
+                if (spsStart !== -1 && (bytes[spsStart] & 0x1f) === 7 && spsStart + 3 < bytes.length) {
+                    const hex = (b) => b.toString(16).padStart(2, '0');
+                    return `avc1.${hex(bytes[spsStart + 1])}${hex(bytes[spsStart + 2])}${hex(bytes[spsStart + 3])}`;
+                }
+            }
+            return null;
+        }
+
+        // --- WebCodecs VideoDecoder Pipeline ---
+        function initWebCodecsDecoder() {
+            destroyWebCodecsDecoder();
+            waitingForKeyFrame = true;
+            frameTimestampCounter = 0;
+            currentAvcCodec = 'avc1.42002a';
+
+            videoDecoder = new VideoDecoder({
+                output: (frame) => {
+                    if (!hasRenderedFirstFrame) {
+                        hasRenderedFirstFrame = true;
+                        clearConnectionWatchdog();
+                    }
+
+                    if (canvasEl.width !== frame.displayWidth || canvasEl.height !== frame.displayHeight) {
+                        console.log(`[OmniMirror WebCodecs] Decoded frame ${frame.displayWidth}x${frame.displayHeight}`);
+                        canvasEl.width = frame.displayWidth;
+                        canvasEl.height = frame.displayHeight;
+                        applyPhoneFrameDimensions(frame.displayWidth, frame.displayHeight);
+                    }
+
+                    if (hintEl.style.display !== 'none') {
+                        hintEl.style.display = 'none';
+                    }
+
+                    canvasCtx.drawImage(frame, 0, 0);
+                    frame.close();
+                },
+                error: (err) => {
+                    const msg = `Video decoder error: ${err.name} - ${err.message}`;
+                    console.error(`[OmniMirror WebCodecs] ${msg}`);
+                    waitingForKeyFrame = true;
+                    if (!hasRenderedFirstFrame) {
+                        showStreamErrorState(msg);
+                    }
+                }
+            });
+
+            videoDecoder.configure({
+                codec: currentAvcCodec,
+                optimizeForLatency: true
+            });
+        }
+
+        function destroyWebCodecsDecoder() {
+            clearConnectionWatchdog();
+            hasRenderedFirstFrame = false;
+            if (videoDecoder) {
+                try {
+                    if (videoDecoder.state !== 'closed') {
+                        videoDecoder.close();
+                    }
+                } catch (e) {}
+                videoDecoder = null;
+            }
+            waitingForKeyFrame = true;
+            canvasCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        }
+
+        ipcRenderer.on('h264-frame', (event, { data, isKeyFrame }) => {
+            if (!videoDecoder || videoDecoder.state === 'closed') return;
+
+            const frameBytes = new Uint8Array(data);
+
+            if (isKeyFrame) {
+                const detectedCodec = extractAvcCodecFromAnnexB(frameBytes);
+                if (detectedCodec && (detectedCodec !== currentAvcCodec || videoDecoder.state === 'unconfigured')) {
+                    currentAvcCodec = detectedCodec;
+                    console.log(`[OmniMirror WebCodecs] Configuring decoder for ${currentAvcCodec}`);
+                    videoDecoder.configure({
+                        codec: currentAvcCodec,
+                        optimizeForLatency: true
+                    });
+                    waitingForKeyFrame = true;
+                }
+            }
+
+            if (videoDecoder.state === 'unconfigured') {
+                videoDecoder.configure({
+                    codec: currentAvcCodec,
+                    optimizeForLatency: true
+                });
+                waitingForKeyFrame = true;
+            }
+
+            if (waitingForKeyFrame) {
+                if (!isKeyFrame) return;
+                waitingForKeyFrame = false;
+            }
+
+            if (!isKeyFrame && videoDecoder.decodeQueueSize > 3) {
+                return;
+            }
+
+            frameTimestampCounter += 16666;
+            try {
+                const chunk = new EncodedVideoChunk({
+                    type: isKeyFrame ? 'key' : 'delta',
+                    timestamp: frameTimestampCounter,
+                    data: frameBytes
+                });
+                videoDecoder.decode(chunk);
+            } catch (err) {
+                const msg = `Failed to decode video frame: ${err.name} - ${err.message}`;
+                console.error(`[OmniMirror WebCodecs] ${msg}`);
+                waitingForKeyFrame = true;
+                if (!hasRenderedFirstFrame) {
+                    showStreamErrorState(msg);
+                }
+            }
+        });
+
+        // --- Web Audio Engine (48kHz Stereo Ring Buffer + 2.0x Gain + Peak Limiter) ---
+        async function initAudioEngine() {
+            destroyAudioEngine();
+            ringReadIdx = 0;
+            ringWriteIdx = 0;
+            ringCount = 0;
+
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+            await audioCtx.resume();
+
+            scriptNode = audioCtx.createScriptProcessor(2048, 0, 2);
+            scriptNode.onaudioprocess = (e) => {
+                const outL = e.outputBuffer.getChannelData(0);
+                const outR = e.outputBuffer.getChannelData(1);
+                const len = outL.length;
+
+                for (let i = 0; i < len; i++) {
+                    if (ringCount > 0) {
+                        outL[i] = audioEnabled ? ringLeft[ringReadIdx] : 0;
+                        outR[i] = audioEnabled ? ringRight[ringReadIdx] : 0;
+                        ringReadIdx = (ringReadIdx + 1) % RING_CAPACITY;
+                        ringCount--;
+                    } else {
+                        outL[i] = 0;
+                        outR[i] = 0;
+                    }
+                }
+            };
+
+            gainNode = audioCtx.createGain();
+            gainNode.gain.value = 2.0;
+
+            const limiter = audioCtx.createDynamicsCompressor();
+            limiter.threshold.value = -3;
+            limiter.knee.value = 6;
+            limiter.ratio.value = 12;
+            limiter.attack.value = 0.003;
+            limiter.release.value = 0.15;
+
+            scriptNode.connect(gainNode);
+            gainNode.connect(limiter);
+            limiter.connect(audioCtx.destination);
+        }
+
+        function destroyAudioEngine() {
+            if (scriptNode) {
+                scriptNode.disconnect();
+                scriptNode = null;
+            }
+            if (gainNode) {
+                gainNode.disconnect();
+                gainNode = null;
+            }
+            if (audioCtx) {
+                audioCtx.close();
+                audioCtx = null;
+            }
+            ringReadIdx = 0;
+            ringWriteIdx = 0;
+            ringCount = 0;
+        }
+
+        async function toggleAudio() {
+            if (!selectedDeviceId) return;
+            audioEnabled = !audioEnabled;
+            if (audioEnabled) {
+                await initAudioEngine();
+                const res = await ipcRenderer.invoke('start-audio', selectedDeviceId);
+                if (!res.success) {
+                    audioEnabled = false;
+                    destroyAudioEngine();
+                    showToast(`❌ Audio error: ${res.error}`, 5000);
+                    return;
+                }
+                audioBtnEl.classList.add('active-toggle');
+                audioBtnEl.setAttribute('data-tooltip', 'Disable Device Audio');
+                showToast("🔊 Device audio enabled");
+            } else {
+                await ipcRenderer.invoke('stop-audio', selectedDeviceId);
+                destroyAudioEngine();
+                audioBtnEl.classList.remove('active-toggle');
+                audioBtnEl.setAttribute('data-tooltip', 'Enable Device Audio');
+                showToast("🔇 Device audio disabled");
+            }
+        }
+
+        ipcRenderer.on('pcm-audio-chunk', async (event, chunk) => {
+            if (!audioEnabled || !audioCtx) return;
+            if (audioCtx.state === 'suspended') {
+                await audioCtx.resume();
+            }
+
+            const alignedLength = chunk.length - (chunk.length % 4);
+            if (alignedLength <= 0) return;
+
+            const alignedCopy = new Uint8Array(alignedLength);
+            alignedCopy.set(chunk.subarray(0, alignedLength));
+            const int16Array = new Int16Array(alignedCopy.buffer);
+            const frames = Math.floor(int16Array.length / 2);
+
+            for (let i = 0; i < frames; i++) {
+                if (ringCount >= RING_CAPACITY) {
+                    ringReadIdx = (ringReadIdx + 1) % RING_CAPACITY;
+                    ringCount--;
+                }
+                ringLeft[ringWriteIdx] = int16Array[i * 2] / 32768.0;
+                ringRight[ringWriteIdx] = int16Array[i * 2 + 1] / 32768.0;
+                ringWriteIdx = (ringWriteIdx + 1) % RING_CAPACITY;
+                ringCount++;
+            }
+        });
+
+        async function changeQuality(qualityLevel) {
+            ipcRenderer.send('set-quality', qualityLevel);
+            if (selectedDeviceId) {
+                const label = qualitySelectEl.options[qualitySelectEl.selectedIndex].text;
+                showToast(`Applying ${label}...`, 2000);
+                hintEl.style.display = 'flex';
+                hintEl.innerHTML = `<span style="font-size: 28px; margin-bottom: 10px;">⚡</span><span>Switching to ${label}...</span>`;
+                initWebCodecsDecoder();
+                startConnectionWatchdog();
+                const res = await ipcRenderer.invoke('start-stream', selectedDeviceId);
+                if (!res.success) {
+                    showStreamErrorState(res.error);
+                }
+            }
+        }
+
+        function flushTextBuffer() {
+            if (textBuffer.length > 0 && selectedDeviceId) {
+                ipcRenderer.send('text-input', textBuffer);
+                textBuffer = '';
+            }
+            if (textBufferTimeout) {
+                clearTimeout(textBufferTimeout);
+                textBufferTimeout = null;
+            }
+        }
+
+        function queueTextInput(str) {
+            textBuffer += str;
+            if (textBufferTimeout) clearTimeout(textBufferTimeout);
+            textBufferTimeout = setTimeout(flushTextBuffer, 25);
+        }
+
+        function pasteFromMacClipboard() {
+            if (!selectedDeviceId) return;
+            const clipText = clipboard.readText();
+            if (clipText) {
+                flushTextBuffer();
+                ipcRenderer.send('sync-clipboard', clipText);
+                showToast("📋 Pasted clipboard to phone", 2000);
+            }
+        }
+
+        window.addEventListener('paste', (e) => {
+            if (document.activeElement === wirelessInputEl) return;
+            if (!selectedDeviceId) return;
+            e.preventDefault();
+            const pastedText = (e.clipboardData && e.clipboardData.getData('text')) || clipboard.readText();
+            if (pastedText) {
+                flushTextBuffer();
+                ipcRenderer.send('sync-clipboard', pastedText);
+                showToast("📋 Pasted clipboard to phone", 2000);
+            }
+        });
+
+        const SPECIAL_KEY_MAP = {
+            'Backspace': 67, 'Delete': 112, 'Enter': 66, 'Tab': 61, 'Escape': 111,
+            'ArrowUp': 19, 'ArrowDown': 20, 'ArrowLeft': 21, 'ArrowRight': 22,
+            'Home': 122, 'End': 123, 'PageUp': 92, 'PageDown': 93
+        };
+
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement === wirelessInputEl) {
+                if (e.key === 'Enter') connectViaIpInput();
+                return;
+            }
+            if (!selectedDeviceId) return;
+
+            if (e.metaKey || e.ctrlKey) {
+                const k = e.key.toLowerCase();
+                if (k === 'b') { e.preventDefault(); sendKey(4); }
+                else if (k === 'h') { e.preventDefault(); sendKey(3); }
+                else if (k === 'r') { e.preventDefault(); sendKey(187); }
+                return;
+            }
+
+            if (SPECIAL_KEY_MAP[e.key] !== undefined) {
+                e.preventDefault();
+                flushTextBuffer();
+                sendKey(SPECIAL_KEY_MAP[e.key]);
+                return;
+            }
+
+            if (e.key.length === 1 && !e.altKey) {
+                e.preventDefault();
+                queueTextInput(e.key);
+            }
+        });
+
+        window.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            if (!selectedDeviceId) return;
+            dragCounter++;
+            frameEl.classList.add('drag-active');
+            dropOverlayEl.classList.add('visible');
+        });
+
+        window.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+        });
+
+        window.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            if (!selectedDeviceId) return;
+            dragCounter = Math.max(0, dragCounter - 1);
+            if (dragCounter === 0) {
+                frameEl.classList.remove('drag-active');
+                dropOverlayEl.classList.remove('visible');
+            }
+        });
+
+        window.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            dragCounter = 0;
+            frameEl.classList.remove('drag-active');
+            dropOverlayEl.classList.remove('visible');
+
+            if (!selectedDeviceId || !e.dataTransfer || !e.dataTransfer.files.length) return;
+
+            const files = Array.from(e.dataTransfer.files);
+            for (const file of files) {
+                const filePath = (webUtils && webUtils.getPathForFile) ? webUtils.getPathForFile(file) : file.path;
+                if (!filePath) continue;
+
+                const isApk = file.name.toLowerCase().endsWith('.apk');
+                showToast(isApk ? `Installing ${file.name}...` : `Sending to Downloads...`, 60000);
+
+                const res = await ipcRenderer.invoke('handle-dropped-file', { deviceId: selectedDeviceId, filePath });
+                if (res.success) {
+                    showToast(res.action === 'install' ? `✅ Installed ${res.fileName}` : `📁 File saved to Downloads`);
+                } else {
+                    showToast(`❌ Failed: ${res.error}`, 5000);
+                }
+            }
+        });
+
+        // --- Real-Time Binary Touch, Drag & Option+Drag Multi-Touch Pinch ---
+        function mapClientToDeviceCoords(clientX, clientY) {
+            const rect = frameEl.getBoundingClientRect();
+            const relX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+            const relY = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+
+            const targetW = canvasEl.width > 0 ? canvasEl.width : deviceScreen.width;
+            const targetH = canvasEl.height > 0 ? canvasEl.height : deviceScreen.height;
+
+            return {
+                x: Math.round(relX * targetW),
+                y: Math.round(relY * targetH),
+                mirrorX: Math.round((1 - relX) * targetW),
+                mirrorY: Math.round((1 - relY) * targetH),
+                localX: clientX - rect.left,
+                localY: clientY - rect.top,
+                mirrorLocalX: rect.width - (clientX - rect.left),
+                mirrorLocalY: rect.height - (clientY - rect.top)
+            };
+        }
+
+        function spawnRipple(localX, localY) {
+            const ripple = document.createElement('div');
+            ripple.className = 'touch-ripple';
+            ripple.style.left = `${localX}px`;
+            ripple.style.top = `${localY}px`;
+            frameEl.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 350);
+        }
+
+        function updatePinchDots(visible, coords) {
+            if (!visible || !coords) {
+                pinchDot1.style.display = 'none';
+                pinchDot2.style.display = 'none';
+                return;
+            }
+            pinchDot1.style.display = 'block';
+            pinchDot1.style.left = `${coords.localX}px`;
+            pinchDot1.style.top = `${coords.localY}px`;
+
+            pinchDot2.style.display = 'block';
+            pinchDot2.style.left = `${coords.mirrorLocalX}px`;
+            pinchDot2.style.top = `${coords.mirrorLocalY}px`;
+        }
+
+        frameEl.addEventListener('mousedown', (e) => {
+            if (!selectedDeviceId || e.button !== 0) return;
+            if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
+
+            const coords = mapClientToDeviceCoords(e.clientX, e.clientY);
+            isPointerDown = true;
+            isPinchGesture = e.altKey;
+
+            if (isPinchGesture) {
+                updatePinchDots(true, coords);
+                ipcRenderer.send('binary-touch', { action: 'down', pointerId: 1, x: coords.x, y: coords.y });
+                ipcRenderer.send('binary-touch', { action: 'pointer-down', pointerId: 2, x: coords.mirrorX, y: coords.mirrorY });
+            } else {
+                spawnRipple(coords.localX, coords.localY);
+                ipcRenderer.send('binary-touch', { action: 'down', pointerId: 1, x: coords.x, y: coords.y });
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isPointerDown || !selectedDeviceId) return;
+            const coords = mapClientToDeviceCoords(e.clientX, e.clientY);
+
+            if (isPinchGesture) {
+                updatePinchDots(true, coords);
+                ipcRenderer.send('binary-touch', { action: 'move', pointerId: 1, x: coords.x, y: coords.y });
+                ipcRenderer.send('binary-touch', { action: 'move', pointerId: 2, x: coords.mirrorX, y: coords.mirrorY });
+            } else {
+                ipcRenderer.send('binary-touch', { action: 'move', pointerId: 1, x: coords.x, y: coords.y });
+            }
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (!isPointerDown || !selectedDeviceId) return;
+            const coords = mapClientToDeviceCoords(e.clientX, e.clientY);
+            const wasPinch = isPinchGesture;
+            isPointerDown = false;
+            isPinchGesture = false;
+            updatePinchDots(false);
+
+            if (wasPinch) {
+                ipcRenderer.send('binary-touch', { action: 'pointer-up', pointerId: 2, x: coords.mirrorX, y: coords.mirrorY });
+                ipcRenderer.send('binary-touch', { action: 'up', pointerId: 1, x: coords.x, y: coords.y });
+            } else {
+                ipcRenderer.send('binary-touch', { action: 'up', pointerId: 1, x: coords.x, y: coords.y });
+            }
+        });
+
+        frameEl.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            if (selectedDeviceId) sendKey(4);
+        });
+
+        frameEl.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (!selectedDeviceId) return;
+
+            const coords = mapClientToDeviceCoords(e.clientX, e.clientY);
+            const hScroll = -e.deltaX / 120;
+            const vScroll = -e.deltaY / 120;
+            ipcRenderer.send('binary-scroll', { x: coords.x, y: coords.y, hScroll, vScroll });
+        }, { passive: false });
+
+        async function scanDevices() {
+            const res = await ipcRenderer.invoke('scan-devices');
+            const container = document.getElementById('devices-container');
+
+            if (res.success && res.devices.length > 0) {
+                container.style.display = 'flex';
+                container.innerHTML = '';
+                res.devices.forEach(dev => {
+                    const item = document.createElement('div');
+                    item.className = 'device-item';
+                    const badgeClass = dev.isWireless ? 'wifi' : 'usb';
+                    const badgeText = dev.isWireless ? 'Wi-Fi' : 'USB';
+
+                    item.innerHTML = `
+                        <div class="device-info">
+                            <div class="device-name-row">
+                                <span class="device-name">📱 ${dev.name}</span>
+                                <span class="conn-badge ${badgeClass}">${badgeText}</span>
+                            </div>
+                            <span class="device-serial">${dev.id}</span>
+                        </div>
+                        <div class="device-actions">
+                            ${!dev.isWireless ? `<button class="mini-action-btn" title="Enable ADB over Wi-Fi">Enable Wi-Fi</button>` : ''}
+                            <span style="color:#22c55e; font-size:11px; font-weight:500;">Mirror →</span>
+                        </div>
+                    `;
+
+                    const wifiBtn = item.querySelector('.mini-action-btn');
+                    if (wifiBtn) {
+                        wifiBtn.onclick = async (e) => {
+                            e.stopPropagation();
+                            wifiBtn.innerText = 'Enabling...';
+                            wifiBtn.disabled = true;
+                            const wRes = await ipcRenderer.invoke('enable-wireless-mode', dev.id);
+                            if (wRes.success) {
+                                localStorage.setItem('omnimirror_last_wifi_ip', wRes.wirelessId);
+                                wirelessInputEl.value = wRes.wirelessId;
+                                await scanDevices();
+                            } else {
+                                alert(wRes.error || 'Failed to enable wireless mode');
+                                wifiBtn.innerText = 'Enable Wi-Fi';
+                                wifiBtn.disabled = false;
+                            }
+                        };
+                    }
+
+                    item.onclick = () => connectAndStartMirroring(dev.id, dev.name);
+                    container.appendChild(item);
+                });
+            } else {
+                container.style.display = 'flex';
+                container.innerHTML = `<div style="text-align:center; color:#ef4444; font-size:12px; padding:8px;">No devices found. Check USB or Wi-Fi Debugging.</div>`;
+            }
+        }
+
+        async function connectViaIpInput() {
+            const addr = wirelessInputEl.value.trim();
+            if (!addr) return;
+            const container = document.getElementById('devices-container');
+            container.style.display = 'flex';
+            container.innerHTML = `<div style="text-align:center; color:#94a3b8; font-size:12px; padding:8px;">Connecting to ${addr}...</div>`;
+
+            const res = await ipcRenderer.invoke('connect-wireless-ip', addr);
+            if (res.success) {
+                localStorage.setItem('omnimirror_last_wifi_ip', res.wirelessId);
+                wirelessInputEl.value = res.wirelessId;
+                await scanDevices();
+            } else {
+                container.innerHTML = `<div style="text-align:center; color:#ef4444; font-size:12px; padding:8px;">${res.error}</div>`;
+            }
+        }
+
+        async function switchCurrentToWireless() {
+            if (!selectedDeviceId) return;
+            if (selectedDeviceId.includes(':')) {
+                showToast(`📶 Already mirroring wirelessly (${selectedDeviceId})`, 3000);
+                return;
+            }
+
+            showToast("📶 Enabling Wireless ADB (Port 5555)...", 10000);
+            const res = await ipcRenderer.invoke('enable-wireless-mode', selectedDeviceId);
+
+            if (res.success && res.wirelessId) {
+                localStorage.setItem('omnimirror_last_wifi_ip', res.wirelessId);
+                wirelessInputEl.value = res.wirelessId;
+
+                selectedDeviceId = res.wirelessId;
+                updateTopBarAndWifiIndicator();
+                initWebCodecsDecoder();
+                startConnectionWatchdog();
+                const streamRes = await ipcRenderer.invoke('start-stream', selectedDeviceId);
+                if (!streamRes.success) {
+                    showStreamErrorState(streamRes.error);
+                } else {
+                    showToast(`✅ Wireless active (${res.wirelessId})! You can unplug USB.`, 5000);
+                }
+            } else {
+                initWebCodecsDecoder();
+                startConnectionWatchdog();
+                await ipcRenderer.invoke('start-stream', selectedDeviceId);
+                showToast(`❌ Wireless failed: ${res.error}`, 5000);
+            }
+        }
+
+        function updateTopBarAndWifiIndicator() {
+            if (!selectedDeviceId) return;
+
+            qualitySelectEl.style.display = 'block';
+
+            const isWireless = selectedDeviceId.includes(':');
+            const modeTag = isWireless ? '📶 Wi-Fi' : '🔌 USB';
+            document.getElementById('connected-device-label').innerText =
+                selectedDeviceName && selectedDeviceName !== selectedDeviceId
+                    ? `${modeTag} • ${selectedDeviceName} (${selectedDeviceId})`
+                    : `${modeTag} • ${selectedDeviceId}`;
+
+            if (isWireless) {
+                wifiBtnEl.classList.add('wireless-active');
+                wifiBtnEl.setAttribute('data-tooltip', `Wireless Active (${selectedDeviceId})`);
+            } else {
+                wifiBtnEl.classList.remove('wireless-active');
+                wifiBtnEl.setAttribute('data-tooltip', 'Switch to Wireless Mode (Wi-Fi)');
+            }
+        }
+
+        async function connectAndStartMirroring(deviceId, deviceName) {
+            selectedDeviceId = deviceId;
+            selectedDeviceName = deviceName || deviceId;
+            document.getElementById('home-view').style.display = 'none';
+            document.getElementById('mirror-view').style.display = 'flex';
+
+            hintEl.style.display = 'flex';
+            hintEl.innerHTML = `<span style="font-size: 28px; margin-bottom: 10px;">⚡</span><span>Connecting to scrcpy-server 5.0.1...</span>`;
+            notifBtnEl.classList.remove('active-toggle');
+            screenOffBtnEl.classList.remove('active-toggle');
+
+            audioEnabled = false;
+            audioBtnEl.classList.remove('active-toggle');
+            audioBtnEl.setAttribute('data-tooltip', 'Enable Device Audio');
+            updateTopBarAndWifiIndicator();
+
+            deviceScreen = await ipcRenderer.invoke('get-screen-size', deviceId);
+            applyPhoneFrameDimensions(deviceScreen.width, deviceScreen.height);
+
+            initWebCodecsDecoder();
+            startConnectionWatchdog();
+
+            const res = await ipcRenderer.invoke('start-stream', deviceId);
+            if (!res.success) {
+                showStreamErrorState(res.error);
+            }
+        }
+
+        ipcRenderer.on('video-dimensions', (event, { width, height }) => {
+            if (!selectedDeviceId) return;
+            applyPhoneFrameDimensions(width, height);
+        });
+
+        ipcRenderer.on('stream-error', (event, errorMsg) => {
+            showStreamErrorState(errorMsg);
+        });
+
+        ipcRenderer.on('device-disconnected', () => {
+            disconnectDevice();
+            const container = document.getElementById('devices-container');
+            container.style.display = 'flex';
+            container.innerHTML = `<div style="text-align:center; color:#f59e0b; font-size:12px; padding:8px;">Device disconnected. Reconnect and scan again.</div>`;
+        });
+
+        function disconnectDevice() {
+            flushTextBuffer();
+            destroyWebCodecsDecoder();
+            destroyAudioEngine();
+            audioEnabled = false;
+            audioBtnEl.classList.remove('active-toggle');
+            ipcRenderer.send('stop-stream');
+            isRecording = false;
+            isPointerDown = false;
+            isPinchGesture = false;
+            updatePinchDots(false);
+            dragCounter = 0;
+            frameEl.classList.remove('drag-active');
+            dropOverlayEl.classList.remove('visible');
+            frameEl.style.width = '310px';
+            frameEl.style.height = '670px';
+            notifBtnEl.classList.remove('active-toggle');
+            wifiBtnEl.classList.remove('wireless-active');
+            screenOffBtnEl.classList.remove('active-toggle');
+            qualitySelectEl.style.display = 'none';
+            document.getElementById('rec-btn').classList.remove('recording');
+            selectedDeviceId = null;
+            selectedDeviceName = null;
+            hintEl.style.display = 'flex';
+            document.getElementById('mirror-view').style.display = 'none';
+            document.getElementById('home-view').style.display = 'flex';
+            document.getElementById('connected-device-label').innerText = '';
+            scanDevices();
+        }
+
+        async function captureScreenshot() {
+            if (!selectedDeviceId) return;
+            showToast("📸 Taking screenshot...", 2500);
+            const res = await ipcRenderer.invoke('take-screenshot', selectedDeviceId);
+            if (res.success) {
+                showToast(`📸 Screenshot saved to Desktop: ${res.path.split('/').pop()}`, 4000);
+            } else {
+                showToast(`❌ Screenshot failed: ${res.error}`, 5000);
+            }
+        }
+
+        async function toggleScreenRecord() {
+            if (!selectedDeviceId) return;
+            const recBtn = document.getElementById('rec-btn');
+
+            if (!isRecording) {
+                const res = await ipcRenderer.invoke('start-recording', selectedDeviceId);
+                if (res.success) {
+                    isRecording = true;
+                    recordingFilePath = res.filePath;
+                    recBtn.classList.add('recording');
+                    recBtn.setAttribute('data-tooltip', 'Stop Recording');
+                    showToast("⏺ Screen recording started...", 3500);
+                } else {
+                    showToast(`❌ Failed to start recording: ${res.error}`, 5000);
+                }
+            } else {
+                isRecording = false;
+                recBtn.classList.remove('recording');
+                recBtn.setAttribute('data-tooltip', 'Screen Record');
+                showToast("⏳ Stopping recording & saving to Desktop...", 10000);
+                const res = await ipcRenderer.invoke('stop-recording', { deviceId: selectedDeviceId, filePath: recordingFilePath });
+                recordingFilePath = null;
+                if (res.success) {
+                    showToast(`🎬 Recording saved to Desktop: ${res.path.split('/').pop()}`, 4500);
+                } else {
+                    showToast(`❌ Save failed: ${res.error}`, 5000);
+                }
+            }
+        }
+
+        async function sendKey(keycode) {
+            if (!selectedDeviceId) return;
+            if (keycode === 3 || keycode === 4) notifBtnEl.classList.remove('active-toggle');
+            await ipcRenderer.invoke('send-key', { keycode });
+        }
+
+        async function toggleNotifications() {
+            if (!selectedDeviceId) return;
+            const res = await ipcRenderer.invoke('toggle-notifications');
+            if (res && res.expanded) {
+                notifBtnEl.classList.add('active-toggle');
+            } else {
+                notifBtnEl.classList.remove('active-toggle');
+            }
+        }
+
+        async function toggleRotation() {
+            if (!selectedDeviceId) return;
+            await ipcRenderer.invoke('toggle-rotation');
+        }
+
+        async function toggleScreenPower() {
+            if (!selectedDeviceId) return;
+            const res = await ipcRenderer.invoke('toggle-screen-power');
+            if (res && res.screenOff) {
+                screenOffBtnEl.classList.add('active-toggle');
+                showToast("🌑 Phone physical screen turned off");
+            } else {
+                screenOffBtnEl.classList.remove('active-toggle');
+                showToast("☀️ Phone physical screen turned on");
+            }
+        }
+
+        function showToast(message, duration = 3500) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.style.display = 'block';
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { toast.style.display = 'none'; }, duration);
+        }
+    </script>
+</body>
+</html>

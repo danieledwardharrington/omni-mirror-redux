@@ -1,0 +1,18 @@
+[package]
+name = "omni-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+iced.workspace = true
+omni-adb = { path = "../omni-adb" }
+omni-media = { path = "../omni-media" }
+omni-scrcpy = { path = "../omni-scrcpy" }
+omni-ui = { path = "../omni-ui" }
+tracing.workspace = true
+tracing-subscriber.workspace = true

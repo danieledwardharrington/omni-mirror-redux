@@ -1,0 +1,20 @@
+[package]
+name = "omni-media"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+ffmpeg = ["dep:ffmpeg-next"]
+
+[dependencies]
+cpal.workspace = true
+ffmpeg-next = { workspace = true, optional = true }
+ringbuf.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
