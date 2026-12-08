@@ -22,6 +22,10 @@ pub enum AdbError {
     Io(#[from] std::io::Error),
 }
 
+pub mod transport;
+
+pub mod transport;
+
 /// Connection state reported by `adb track-devices`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeviceState {

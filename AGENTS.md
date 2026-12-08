@@ -66,3 +66,18 @@ When modifying FFmpeg integration in `omni-media`, also run:
 ```powershell
 cargo check --workspace --all-features
 ```
+
+---
+
+## 6. Commit Message Convention
+
+Use **Conventional Commits** (`<type>(<scope>): <imperative summary>`), committing only after all verification gates pass:
+
+- **Types:** `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`
+- **Scopes (optional):** crate or area name (`omni-adb`, `omni-scrcpy`, `omni-media`, `omni-ui`, `omni-app`, `workspace`, `ci`, `docs`)
+- **Style:** imperative present tense (`implement ...`, not `implemented ...`), ~72 chars max on the subject line, no trailing period, and no emojis.
+- **Examples:**
+  - `feat(omni-adb): implement smart-socket transport and server fallback`
+  - `fix(omni-scrcpy): update pointer bounds on dynamic frame resize`
+  - `test(omni-media): add golden packet remux check for Mp4Recorder`
+
