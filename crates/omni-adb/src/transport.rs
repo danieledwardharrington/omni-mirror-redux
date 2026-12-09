@@ -1,10 +1,9 @@
 //! ADB smart-socket transport layer for communicating with the ADB daemon.
 
 use crate::{AdbError, encode_smart_socket_frame};
-use std::io::{Read, Write};
 use std::net::SocketAddr;
-use std::process::Command;
-use std::time::{Duration, Instant};
+
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 /// Configuration for ADB server connection.
 #[derive(Debug, Clone)]
@@ -13,30 +12,37 @@ pub struct AdbConfig {
     pub addr: SocketAddr,
 }
 
+#[allow(clippy::expect_used)]
 impl Default for AdbConfig {
     fn default() -> Self {
         Self {
-            addr: "127.0.0.1:5037".parse().unwrap(),
+            addr: "127.0.0.1:5037"
+                .parse()
+                .expect("invalid default ADB address"),
         }
     }
 }
 
 /// An ADB smart-socket client connection.
 pub struct AdbClient {
-    stream: std::net::TcpStream,
+    stream: Option<tokio::net::TcpStream>,
 }
 
 impl AdbClient {
     /// Creates a new ADB client connected to the configured address.
-    pub fn connect(config: AdbConfig) -> Result<Self, AdbError> {
-        let stream = std::net::TcpStream::connect(config.addr).map_err(|e| {
-            AdbError::DaemonUnavailable(format!(
-                "Failed to connect to ADB server at {}: {}",
-                config.addr, e
-            ))
-        })?;
+    pub async fn connect(config: AdbConfig) -> Result<Self, AdbError> {
+        let stream = tokio::net::TcpStream::connect(config.addr)
+            .await
+            .map_err(|e| {
+                AdbError::DaemonUnavailable(format!(
+                    "Failed to connect to ADB server at {}: {}",
+                    config.addr, e
+                ))
+            })?;
 
-        Ok(AdbClient { stream })
+        Ok(AdbClient {
+            stream: Some(stream),
+        })
     }
 
     /// Ensures the ADB server is running.
@@ -44,9 +50,9 @@ impl AdbClient {
     /// This method probes the ADB server address. If connection fails with a
     /// ConnectionRefused error, it attempts to start the ADB server by running
     /// `adb start-server` and then retries the connection.
-    pub fn ensure_server_running(config: &AdbConfig) -> Result<(), AdbError> {
+    pub async fn ensure_server_running(config: &AdbConfig) -> Result<(), AdbError> {
         // First try to connect to the ADB server
-        match std::net::TcpStream::connect(config.addr) {
+        match tokio::net::TcpStream::connect(config.addr).await {
             Ok(_) => return Ok(()), // Connection successful
             Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => {
                 // Connection refused, attempt to start the server
@@ -61,9 +67,10 @@ impl AdbClient {
 
         // Locate adb executable and start the server
         let adb_path = Self::find_adb_executable()?;
-        let output = Command::new(&adb_path)
+        let output = tokio::process::Command::new(&adb_path)
             .arg("start-server")
             .output()
+            .await
             .map_err(|e| {
                 AdbError::DaemonUnavailable(format!("Failed to start ADB server: {}", e))
             })?;
@@ -76,18 +83,18 @@ impl AdbClient {
         }
 
         // Retry connection with a timeout
-        let retry_duration = Duration::from_secs(5);
-        let retry_interval = Duration::from_millis(100);
-        let deadline = Instant::now() + retry_duration;
+        let retry_duration = std::time::Duration::from_secs(5);
+        let retry_interval = std::time::Duration::from_millis(100);
+        let deadline = std::time::Instant::now() + retry_duration;
 
         loop {
-            match std::net::TcpStream::connect(config.addr) {
+            match tokio::net::TcpStream::connect(config.addr).await {
                 Ok(_) => return Ok(()), // Connection successful
                 Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => {
-                    if Instant::now() >= deadline {
+                    if std::time::Instant::now() >= deadline {
                         break;
                     }
-                    std::thread::sleep(retry_interval);
+                    tokio::time::sleep(retry_interval).await;
                 }
                 Err(e) => {
                     return Err(AdbError::DaemonUnavailable(format!(
@@ -135,14 +142,20 @@ impl AdbClient {
     }
 
     /// Sends a host command and reads the response.
-    pub fn send_host_command(&mut self, command: &str) -> Result<Vec<u8>, AdbError> {
+    pub async fn send_host_command(&mut self, command: &str) -> Result<Vec<u8>, AdbError> {
+        let stream = self
+            .stream
+            .as_mut()
+            .ok_or_else(|| AdbError::Protocol("Client not connected".to_string()))?;
+
         let frame = encode_smart_socket_frame(command)?;
-        self.stream.write_all(&frame).map_err(AdbError::Io)?;
+        stream.write_all(&frame).await.map_err(AdbError::Io)?;
 
         // Read status (4 bytes)
         let mut status_bytes = [0u8; 4];
-        self.stream
+        stream
             .read_exact(&mut status_bytes)
+            .await
             .map_err(|e| AdbError::Protocol(format!("Failed to read status: {}", e)))?;
 
         let status = std::str::from_utf8(&status_bytes)
@@ -152,7 +165,7 @@ impl AdbClient {
             "OKAY" => {
                 // Read payload length (4 bytes in big-endian format)
                 let mut length_bytes = [0u8; 4];
-                self.stream.read_exact(&mut length_bytes).map_err(|e| {
+                stream.read_exact(&mut length_bytes).await.map_err(|e| {
                     AdbError::Protocol(format!("Failed to read payload length: {}", e))
                 })?;
 
@@ -161,7 +174,7 @@ impl AdbClient {
                 // Read payload
                 let mut payload = vec![0u8; length];
                 if length > 0 {
-                    self.stream.read_exact(&mut payload).map_err(|e| {
+                    stream.read_exact(&mut payload).await.map_err(|e| {
                         AdbError::Protocol(format!("Failed to read payload: {}", e))
                     })?;
                 }
@@ -171,7 +184,7 @@ impl AdbClient {
             "FAIL" => {
                 // Read error message length (4 bytes in big-endian format)
                 let mut length_bytes = [0u8; 4];
-                self.stream.read_exact(&mut length_bytes).map_err(|e| {
+                stream.read_exact(&mut length_bytes).await.map_err(|e| {
                     AdbError::Protocol(format!("Failed to read error length: {}", e))
                 })?;
 
@@ -180,7 +193,7 @@ impl AdbClient {
                 // Read error message
                 let mut error_msg = vec![0u8; length];
                 if length > 0 {
-                    self.stream.read_exact(&mut error_msg).map_err(|e| {
+                    stream.read_exact(&mut error_msg).await.map_err(|e| {
                         AdbError::Protocol(format!("Failed to read error message: {}", e))
                     })?;
                 }
@@ -197,13 +210,24 @@ impl AdbClient {
 
     /// Switches the connection to a device transport.
     ///
-    /// This method sends a `host:transport:<serial>` command and returns the
-    /// underlying TcpStream ready for further ADB sub-protocols like `shell:`, `sync:`, or `reverse:`.
-    pub fn switch_to_transport(&mut self, serial: &str) -> Result<std::net::TcpStream, AdbError> {
+    /// This method sends a `host:transport:<serial>` command and replaces the internal
+    /// stream with a new connection for further ADB sub-protocols like `shell:`, `sync:`, or `reverse:`.
+    pub async fn switch_to_transport(&mut self, serial: &str) -> Result<(), AdbError> {
         let command = format!("host:transport:{}", serial);
-        self.send_host_command(&command)?;
+        self.send_host_command(&command).await?;
 
-        // Return the stream for further use (cloning the stream)
-        Ok(self.stream.try_clone().map_err(AdbError::Io)?)
+        // Create a new connection for the device transport
+        let adb_config = AdbConfig::default();
+        let new_stream = tokio::net::TcpStream::connect(adb_config.addr)
+            .await
+            .map_err(|e| {
+                AdbError::DaemonUnavailable(format!(
+                    "Failed to connect to ADB server for device transport: {}",
+                    e
+                ))
+            })?;
+
+        self.stream = Some(new_stream);
+        Ok(())
     }
 }
