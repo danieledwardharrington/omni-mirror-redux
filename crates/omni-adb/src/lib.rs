@@ -192,6 +192,7 @@ fn parse_connection_kind(transport: &str) -> ConnectionKind {
     ConnectionKind::Usb
 }
 
+pub mod commands;
 pub mod tracker;
 pub mod transport;
 

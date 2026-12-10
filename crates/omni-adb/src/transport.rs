@@ -230,4 +230,34 @@ impl AdbClient {
         self.stream = Some(new_stream);
         Ok(())
     }
+
+    /// Executes a shell command and returns stdout.
+    pub async fn execute_stdout(&mut self, command: &str) -> Result<Vec<u8>, AdbError> {
+        let full_command = format!("shell:{}", command);
+        let response = self.send_host_command(&full_command).await?;
+
+        // Parse shell response - first 4 bytes are exit code, rest is stdout
+        if response.len() < 4 {
+            return Err(AdbError::Protocol("Shell response too short".to_string()));
+        }
+
+        Ok(response[4..].to_vec())
+    }
+
+    /// Executes a shell command and returns the exit code.
+    pub async fn execute_exit_code(&mut self, command: &str) -> Result<i32, AdbError> {
+        let full_command = format!("shell:{}", command);
+        let response = self.send_host_command(&full_command).await?;
+
+        if response.len() < 4 {
+            return Err(AdbError::Protocol("Shell response too short".to_string()));
+        }
+
+        Ok(i32::from_be_bytes([
+            response[0],
+            response[1],
+            response[2],
+            response[3],
+        ]))
+    }
 }
