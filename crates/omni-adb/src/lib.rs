@@ -195,6 +195,7 @@ fn parse_connection_kind(transport: &str) -> ConnectionKind {
 pub mod commands;
 pub mod tracker;
 pub mod transport;
+pub mod wireless;
 
 #[cfg(test)]
 mod tests {
